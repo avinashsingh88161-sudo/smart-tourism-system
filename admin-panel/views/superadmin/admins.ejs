@@ -1,0 +1,120 @@
+<% layout('layouts/portal') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">Admin Verification & Management</h4>
+    <p class="text-muted small mb-0">Approve or reject Admin access requests. Only verified Admins can log in and add properties.</p>
+  </div>
+  <a href="/superadmin/admins/export" class="btn-excel">
+    <i class="fa-solid fa-file-excel"></i> Export Admins Excel
+  </a>
+</div>
+
+<!-- Filter Tabs -->
+<div class="d-flex gap-2 flex-wrap mb-4">
+  <a href="/superadmin/admins?status=all" class="btn btn-sm rounded-pill px-3 <%= currentStatus === 'all' ? 'btn-dark' : 'btn-outline-secondary' %>">
+    All (<%= counts.pendingCount + counts.approvedCount + counts.rejectedCount %>)
+  </a>
+  <a href="/superadmin/admins?status=pending" class="btn btn-sm rounded-pill px-3 <%= currentStatus === 'pending' ? 'btn-warning text-dark fw-bold' : 'btn-outline-warning text-dark' %>">
+    Pending (<%= counts.pendingCount %>)
+  </a>
+  <a href="/superadmin/admins?status=approved" class="btn btn-sm rounded-pill px-3 <%= currentStatus === 'approved' ? 'btn-success' : 'btn-outline-success' %>">
+    Approved (<%= counts.approvedCount %>)
+  </a>
+  <a href="/superadmin/admins?status=rejected" class="btn btn-sm rounded-pill px-3 <%= currentStatus === 'rejected' ? 'btn-danger' : 'btn-outline-danger' %>">
+    Rejected (<%= counts.rejectedCount %>)
+  </a>
+</div>
+
+<div class="panel-card">
+  <div class="table-responsive">
+    <table class="table panel-table align-middle">
+      <thead>
+        <tr>
+          <th>Admin / Business</th>
+          <th>Gmail Email</th>
+          <th>WhatsApp / Phone</th>
+          <th>Properties</th>
+          <th>Requested On</th>
+          <th>Status</th>
+          <th>Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!admins || admins.length === 0) { %>
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">No admin requests in this category.</td>
+          </tr>
+        <% } else { %>
+          <% admins.forEach(a => { %>
+            <tr>
+              <td>
+                <div class="fw-bold text-dark"><%= a.username %></div>
+                <div class="small text-muted"><i class="fa-solid fa-building me-1"></i><%= a.businessName || '—' %></div>
+              </td>
+              <td class="small fw-semibold"><%= a.email %></td>
+              <td class="small"><i class="fa-brands fa-whatsapp text-success me-1"></i><%= a.phone || '—' %></td>
+              <td><span class="badge bg-light text-dark border rounded-pill px-3"><%= a.listingCount %></span></td>
+              <td class="small text-muted">
+                <%= a.createdAt ? new Date(a.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—' %>
+              </td>
+              <td>
+                <% if (a.approvalStatus === 'pending') { %>
+                  <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis px-3 py-2">
+                    <i class="fa-solid fa-clock me-1"></i>Pending
+                  </span>
+                <% } else if (a.approvalStatus === 'approved') { %>
+                  <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">
+                    <i class="fa-solid fa-circle-check me-1"></i>Approved
+                  </span>
+                <% } else { %>
+                  <span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2" title="<%= a.rejectionReason || '' %>">
+                    <i class="fa-solid fa-ban me-1"></i>Rejected
+                  </span>
+                <% } %>
+              </td>
+              <td>
+                <div class="d-flex gap-2 flex-wrap">
+                  <% if (a.approvalStatus !== 'approved') { %>
+                    <form action="/superadmin/admins/<%= a._id %>/approve" method="POST">
+                      <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                        <i class="fa-solid fa-check me-1"></i>Allow
+                      </button>
+                    </form>
+                  <% } %>
+                  <% if (a.approvalStatus !== 'rejected') { %>
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#rejectModal-<%= a._id %>">
+                      <i class="fa-solid fa-xmark me-1"></i><%= a.approvalStatus === 'approved' ? 'Revoke' : 'Reject' %>
+                    </button>
+
+                    <!-- Reject Modal -->
+                    <div class="modal fade" id="rejectModal-<%= a._id %>" tabindex="-1">
+                      <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content rounded-4 border-0">
+                          <form action="/superadmin/admins/<%= a._id %>/reject" method="POST">
+                            <div class="modal-header border-0">
+                              <h6 class="modal-title fw-bold">Reject Admin Access: <%= a.username %></h6>
+                              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body pt-0">
+                              <label class="form-label small fw-semibold">Reason (Optional)</label>
+                              <textarea name="reason" class="form-control" rows="2" placeholder="e.g. Invalid business details"></textarea>
+                            </div>
+                            <div class="modal-footer border-0">
+                              <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                              <button type="submit" class="btn btn-danger rounded-pill px-4">Confirm Reject</button>
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,90 @@
+<nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+  <div class="container-fluid">
+    <!-- Brand Logo -->
+    <a class="navbar-brand-custom" href="/listings">
+      <div class="brand-icon-wrapper">
+        <i class="fa-solid fa-compass"></i>
+      </div>
+      <span class="brand-title">Smart<span class="brand-title-dark">Tourism</span></span>
+    </a>
+
+    <!-- Mobile Toggler -->
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMainContent" aria-controls="navbarMainContent" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- Navbar Content -->
+    <div class="collapse navbar-collapse" id="navbarMainContent">
+      <!-- Center Pill Search Bar -->
+      <div class="mx-auto my-2 my-lg-0 w-100 d-flex justify-content-center">
+        <form class="search-pill-container" role="search" action="/listings" method="GET">
+          <input class="search-pill-input me-2" type="search" name="search" placeholder="Search destinations, stays..." aria-label="Search" />
+          <button class="search-pill-btn" type="submit" aria-label="Search Submit">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Right User Menu Dropdown ONLY (No Admin links on User Panel) -->
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <div class="dropdown">
+          <button class="user-profile-menu-btn" type="button" id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fa-solid fa-bars text-secondary"></i>
+            <% if (currentUser && currentUser.avatar && currentUser.avatar.url) { %>
+              <img src="<%= currentUser.avatar.url %>" alt="Avatar" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;" />
+            <% } else { %>
+              <i class="fa-solid fa-circle-user text-secondary fs-5"></i>
+            <% } %>
+          </button>
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-custom shadow-lg border-0" aria-labelledby="userMenuDropdown">
+            <% if (!currentUser) { %>
+              <li>
+                <a class="dropdown-item dropdown-item-custom fw-bold" href="/login">
+                  <i class="fa-solid fa-right-to-bracket text-danger fs-6"></i> Log In
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item dropdown-item-custom" href="/signup">
+                  <i class="fa-solid fa-user-plus text-secondary fs-6"></i> Sign Up
+                </a>
+              </li>
+            <% } else { %>
+              <li class="px-3 py-2 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                  <% if (currentUser.avatar && currentUser.avatar.url) { %>
+                    <img src="<%= currentUser.avatar.url %>" alt="Avatar" class="rounded-circle" style="width:36px;height:36px;object-fit:cover;" />
+                  <% } else { %>
+                    <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;min-width:36px;">
+                      <%= currentUser.username.charAt(0).toUpperCase() %>
+                    </div>
+                  <% } %>
+                  <div class="text-truncate">
+                    <strong class="d-block text-dark text-truncate">@<%= currentUser.username %></strong>
+                    <span class="d-block small text-muted text-truncate"><%= currentUser.email %></span>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <a class="dropdown-item dropdown-item-custom" href="/profile">
+                  <i class="fa-solid fa-user text-primary fs-6"></i> My Profile
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item dropdown-item-custom" href="/bookings">
+                  <i class="fa-solid fa-suitcase text-danger fs-6"></i> My Bookings
+                </a>
+              </li>
+              <li><hr class="dropdown-divider my-2"></li>
+              <li>
+                <a class="dropdown-item dropdown-item-custom text-danger" href="/logout">
+                  <i class="fa-solid fa-arrow-right-from-bracket me-1"></i> Log Out
+                </a>
+              </li>
+            <% } %>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>

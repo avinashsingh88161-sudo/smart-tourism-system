@@ -1,0 +1,211 @@
+<% layout('layouts/portal') %>
+
+<%
+  const selectedCategory = (listing && listing.category) || "Hotel";
+  const selectedPrefs = (listing && Array.isArray(listing.preferenceTags)) ? listing.preferenceTags : [];
+  const selectedAmenities = (listing && Array.isArray(listing.amenities)) ? listing.amenities : [];
+  const existingImages = (listing && Array.isArray(listing.images) && listing.images.length > 0)
+    ? listing.images
+    : (listing && listing.image && listing.image.url ? [listing.image] : []);
+%>
+
+<div class="panel-card p-3 p-md-4 mx-auto" style="max-width: 1080px;">
+  <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+    <h5 class="fw-bold mb-0"><%= isEdit ? 'Edit Property' : 'Add Property' %></h5>
+    <a href="/admin/listings" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Back</a>
+  </div>
+
+  <form action="<%= formAction %>" method="POST" enctype="multipart/form-data" id="compactPropertyForm">
+    <!-- Row 1: Title, Type, Price -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-5">
+        <label class="form-label small fw-bold mb-1">Property Name *</label>
+        <input type="text" name="listing[title]" class="form-control form-control-sm modern-input py-2" value="<%= listing ? listing.title : '' %>" placeholder="Hotel / Villa name" required />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold mb-1">Property Type *</label>
+        <select name="listing[category]" class="form-select form-select-sm modern-input py-2" required>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat %>" <%= selectedCategory === cat ? 'selected' : '' %>><%= cat %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-bold mb-1">Price / Night (&#8377;) *</label>
+        <input type="number" name="listing[price]" class="form-control form-control-sm modern-input py-2" min="0" value="<%= listing ? listing.price : '' %>" placeholder="2500" required />
+      </div>
+    </div>
+
+    <!-- Row 2: City, Country, Rooms, Total, WhatsApp -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <label class="form-label small fw-bold mb-1">City *</label>
+        <input type="text" name="listing[location]" class="form-control form-control-sm modern-input py-2" value="<%= listing ? listing.location : '' %>" placeholder="City" required />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-bold mb-1">Country *</label>
+        <input type="text" name="listing[country]" class="form-control form-control-sm modern-input py-2" value="<%= listing ? listing.country : 'India' %>" placeholder="India" required />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold mb-1">Room / Table Numbers</label>
+        <input type="text" name="listing[roomNumbers]" class="form-control form-control-sm modern-input py-2" value="<%= listing && listing.roomNumbers ? listing.roomNumbers.join(', ') : '' %>" placeholder="101, 102, 103" />
+      </div>
+      <div class="col-md-1">
+        <label class="form-label small fw-bold mb-1">Rooms</label>
+        <input type="number" name="listing[totalRooms]" class="form-control form-control-sm modern-input py-2" min="1" value="<%= listing ? listing.totalRooms || 1 : 5 %>" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold mb-1">WhatsApp No. (10 digits)</label>
+        <input type="tel" name="listing[contactPhone]" class="form-control form-control-sm modern-input py-2" maxlength="10" pattern="\d{10}" inputmode="numeric" value="<%= listing ? (listing.contactPhone || '') : (currentUser.phone || '') %>" placeholder="9876543210" />
+      </div>
+    </div>
+
+    <!-- Row 3: Short Description -->
+    <div class="mb-3">
+      <label class="form-label small fw-bold mb-1">Description *</label>
+      <textarea name="listing[description]" class="form-control form-control-sm modern-input" rows="2" placeholder="Short description" required><%= listing ? listing.description : '' %></textarea>
+    </div>
+
+    <!-- Row 4: Preference Tags & Amenities (Compact Pills) -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-7">
+        <label class="form-label small fw-bold mb-1">Preference Tags</label>
+        <div class="d-flex flex-wrap gap-1">
+          <% preferenceTags.forEach((pref, idx) => { %>
+            <input type="checkbox" class="btn-check" name="listing[preferenceTags]" id="pref-<%= idx %>" value="<%= pref.key %>" <%= selectedPrefs.includes(pref.key) ? 'checked' : '' %> />
+            <label class="btn btn-sm rounded-pill py-1 px-2 border" style="font-size:.76rem;" for="pref-<%= idx %>">
+              <i class="fa-solid <%= pref.icon %> me-1"></i><%= pref.label %>
+            </label>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="col-md-5">
+        <label class="form-label small fw-bold mb-1">Amenities</label>
+        <div class="d-flex flex-wrap gap-1">
+          <% amenityOptions.forEach((am, idx) => { %>
+            <input type="checkbox" class="btn-check" name="listing[amenities]" id="am-<%= idx %>" value="<%= am %>" <%= selectedAmenities.includes(am) ? 'checked' : '' %> />
+            <label class="btn btn-sm rounded-pill py-1 px-2 border" style="font-size:.74rem;" for="am-<%= idx %>"><%= am %></label>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 5: Images Upload (Max 10, 1st = Cover) -->
+    <div class="mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <label class="form-label small fw-bold mb-0">Photos (Max 10 — 1st image is cover)</label>
+        <span class="small fw-semibold text-muted" id="imgCounter"><%= existingImages.length %> / 10</span>
+      </div>
+      <div class="row g-2 align-items-center">
+        <div class="col-md-6">
+          <input type="file" id="multiImagesInput" name="listing[images]" class="form-control form-control-sm modern-input py-2" accept="image/png,image/jpeg,image/jpg,image/webp" multiple />
+        </div>
+        <div class="col-md-6">
+          <input type="url" name="listing[image][url]" class="form-control form-control-sm modern-input py-2" placeholder="Optional image URL" />
+        </div>
+      </div>
+
+      <!-- Existing Images (Edit Mode) -->
+      <% if (existingImages.length > 0) { %>
+        <div class="d-flex flex-wrap gap-2 mt-2" id="existingImagesGrid">
+          <% existingImages.forEach((img, idx) => { %>
+            <div class="position-relative border rounded-3 overflow-hidden" style="width: 82px; height: 64px;">
+              <img src="<%= img.url %>" class="w-100 h-100" style="object-fit: cover;" alt="Photo <%= idx + 1 %>" />
+              <% if (idx === 0) { %>
+                <span class="badge bg-dark position-absolute bottom-0 start-0 w-100 rounded-0 py-0" style="font-size:.6rem;">Cover</span>
+              <% } %>
+              <label class="position-absolute top-0 end-0 bg-danger text-white px-1 small" style="cursor:pointer;font-size:.65rem;" title="Remove">
+                <input type="checkbox" name="removeImages" value="<%= img.url %>" class="d-none remove-img-cb" />
+                &times;
+              </label>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <!-- Newly Selected Preview Grid -->
+      <div class="d-flex flex-wrap gap-2 mt-2" id="newImagesPreview"></div>
+    </div>
+
+    <!-- Submit Bar -->
+    <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+      <a href="/admin/listings" class="btn btn-light border rounded-pill px-4">Cancel</a>
+      <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">
+        <%= isEdit ? 'Save Changes' : 'Publish Property' %>
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+  #compactPropertyForm .btn-check:checked + label {
+    background: #1e293b;
+    color: #fff;
+    border-color: #1e293b !important;
+  }
+</style>
+
+<script>
+  const input = document.getElementById("multiImagesInput");
+  const preview = document.getElementById("newImagesPreview");
+  const counter = document.getElementById("imgCounter");
+  const existingCount = <%= existingImages.length %>;
+
+  function updateRemoveVisuals() {
+    let removed = 0;
+    document.querySelectorAll(".remove-img-cb").forEach((cb) => {
+      const box = cb.closest(".position-relative");
+      if (cb.checked) {
+        removed++;
+        if (box) box.style.opacity = "0.3";
+      } else if (box) {
+        box.style.opacity = "1";
+      }
+    });
+    const newCount = input.files ? input.files.length : 0;
+    counter.textContent = `${existingCount - removed + newCount} / 10`;
+  }
+
+  document.querySelectorAll(".remove-img-cb").forEach((cb) => {
+    cb.addEventListener("change", updateRemoveVisuals);
+  });
+
+  input.addEventListener("change", () => {
+    preview.innerHTML = "";
+    const files = Array.from(input.files || []);
+    const activeExisting = existingCount - document.querySelectorAll(".remove-img-cb:checked").length;
+
+    if (activeExisting + files.length > 10) {
+      alert("Maximum 10 photos allowed per property.");
+      input.value = "";
+      updateRemoveVisuals();
+      return;
+    }
+
+    files.forEach((file, idx) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const wrap = document.createElement("div");
+        wrap.className = "position-relative border rounded-3 overflow-hidden";
+        wrap.style.width = "82px";
+        wrap.style.height = "64px";
+        const img = document.createElement("img");
+        img.src = e.target.result;
+        img.className = "w-100 h-100";
+        img.style.objectFit = "cover";
+        wrap.appendChild(img);
+        if (activeExisting === 0 && idx === 0) {
+          const badge = document.createElement("span");
+          badge.className = "badge bg-danger position-absolute bottom-0 start-0 w-100 rounded-0 py-0";
+          badge.style.fontSize = ".6rem";
+          badge.textContent = "Cover";
+          wrap.appendChild(badge);
+        }
+        preview.appendChild(wrap);
+      };
+      reader.readAsDataURL(file);
+    });
+    updateRemoveVisuals();
+  });
+</script>

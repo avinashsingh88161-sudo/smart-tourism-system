@@ -3,7 +3,7 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 const mongoose = require("mongoose");
-const User = require("../models/user");
+const User = require("../shared/models/user");
 
 const atlasUrl = process.env.ATLASDB_URL;
 const localUrl = "mongodb://127.0.0.1:27017/wanderlust";

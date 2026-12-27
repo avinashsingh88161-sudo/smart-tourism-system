@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Receipt - <%= booking.bookingId %> | SmartTourism</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        margin: 0;
+        background: #e2e8f0;
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #0f172a;
+        padding: 24px 12px 40px;
+      }
+      .receipt-toolbar {
+        width: 210mm;
+        max-width: 100%;
+        margin: 0 auto 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .a4-sheet {
+        width: 210mm;
+        min-height: 297mm;
+        max-width: 100%;
+        margin: 0 auto;
+        background: #ffffff;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+        border-radius: 6px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .receipt-header {
+        background: linear-gradient(125deg, #fe424d 0%, #e11d48 100%);
+        color: #ffffff;
+        padding: 30px 34px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        position: relative;
+        border-bottom: 7px solid #0f172a;
+      }
+      .receipt-id-box {
+        background: #ffffff;
+        color: #0f172a;
+        padding: 14px 18px;
+        border-radius: 12px;
+        min-width: 205px;
+      }
+      .receipt-body {
+        padding: 28px 34px 24px;
+        flex: 1;
+      }
+      .info-card {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        height: 100%;
+      }
+      .info-card-head {
+        padding: 9px 15px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: #fff;
+        text-transform: uppercase;
+      }
+      .info-card-body {
+        padding: 14px 15px;
+      }
+      .stay-tile {
+        border-radius: 10px;
+        padding: 12px 10px;
+        text-align: center;
+        border: 1px solid;
+      }
+      .stay-tile-label {
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .stay-tile-val {
+        font-size: 0.96rem;
+        font-weight: 800;
+      }
+      .tariff-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+      }
+      .tariff-table thead th {
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 11px 14px;
+        font-weight: 700;
+      }
+      .tariff-table tbody td {
+        padding: 12px 14px;
+        font-size: 0.88rem;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .tariff-table tbody tr:nth-child(odd) td {
+        background: #f8fafc;
+      }
+      .grand-total-bar {
+        background: #fe424d;
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 13px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 800;
+      }
+      .verified-stamp {
+        border: 2px solid #16a34a;
+        background: #dcfce7;
+        color: #15803d;
+        border-radius: 10px;
+        padding: 12px 16px;
+        text-align: center;
+      }
+      .receipt-footer {
+        background: #0f172a;
+        color: #ffffff;
+        padding: 18px 34px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.8rem;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      @media print {
+        body {
+          background: #ffffff;
+          padding: 0;
+        }
+        .receipt-toolbar {
+          display: none !important;
+        }
+        .a4-sheet {
+          width: 210mm;
+          height: 297mm;
+          box-shadow: none;
+          border-radius: 0;
+          margin: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <%
+      const listing = booking.listing || {};
+      const owner = listing.owner || {};
+      const propertyTitle = listing.title || "SmartTourism Property";
+      const propertyType = booking.bookingType || listing.category || "Hotel";
+      const propertyLoc = [listing.location, listing.country].filter(Boolean).join(", ") || "India";
+      const hostName = owner.businessName || owner.username || "Verified Host";
+      const hostPhone = listing.contactPhone || owner.phone || "N/A";
+      const badgeMap = {
+        Confirmed: "bg-success-subtle text-success border-success-subtle",
+        Completed: "bg-primary-subtle text-primary border-primary-subtle",
+        Pending: "bg-warning-subtle text-warning-emphasis border-warning-subtle",
+        Cancelled: "bg-danger-subtle text-danger border-danger-subtle",
+      };
+      const statusCls = badgeMap[booking.bookingStatus] || badgeMap.Confirmed;
+      const fmt = (d) => new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    %>
+
+    <!-- Floating Action Toolbar (hidden when printing) -->
+    <div class="receipt-toolbar">
+      <a href="<%= backUrl %>" class="btn btn-light border rounded-pill px-4 fw-semibold">
+        <i class="fa-solid fa-arrow-left me-1"></i> Back
+      </a>
+      <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-dark rounded-pill px-4 fw-semibold">
+          <i class="fa-solid fa-print me-1"></i> Print A4 Receipt
+        </button>
+        <a href="<%= pdfUrl %>" class="btn btn-danger rounded-pill px-4 fw-bold">
+          <i class="fa-solid fa-file-pdf me-1"></i> Download PDF
+        </a>
+      </div>
+    </div>
+
+    <!-- A4 FULL-COLOR RECEIPT SHEET -->
+    <div class="a4-sheet">
+      <!-- Top Color Banner -->
+      <div class="receipt-header">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="fa-solid fa-compass fs-2"></i>
+            <span style="font-size: 2rem; font-weight: 800; letter-spacing: -0.03em;">SmartTourism</span>
+          </div>
+          <div style="font-size: 0.85rem; opacity: 0.92;">Smart Hospitality &amp; Travel Booking Platform</div>
+          <div class="mt-3 fw-bold" style="font-size: 0.82rem; letter-spacing: 0.08em;">
+            OFFICIAL BOOKING RECEIPT &amp; TAX INVOICE
+          </div>
+        </div>
+
+        <div class="receipt-id-box">
+          <div class="text-muted fw-bold" style="font-size: 0.68rem; letter-spacing: 0.05em;">BOOKING ID</div>
+          <div class="fw-extrabold fs-5 text-dark" style="font-weight: 800;"><%= booking.bookingId %></div>
+          <div class="text-muted small mb-2">Issued: <%= fmt(booking.createdAt || new Date()) %></div>
+          <span class="badge border rounded-pill px-3 py-1 <%= statusCls %>" style="font-size: 0.7rem;">
+            <%= booking.bookingStatus.toUpperCase() %>
+          </span>
+        </div>
+      </div>
+
+      <div class="receipt-body">
+        <!-- Guest & Property Info Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-6">
+            <div class="info-card" style="background: #f8fafc;">
+              <div class="info-card-head" style="background: #0f172a;">
+                <i class="fa-solid fa-user me-1"></i> Guest Details
+              </div>
+              <div class="info-card-body">
+                <div class="fw-bold fs-6 text-dark mb-1"><%= booking.guestName %></div>
+                <div class="small text-secondary mb-1"><strong>Email:</strong> <%= booking.email %></div>
+                <div class="small text-secondary mb-1"><strong>Phone:</strong> <%= booking.phone %></div>
+                <div class="small text-secondary"><strong>Payment:</strong> <%= booking.paymentStatus || 'Pending' %></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="info-card" style="background: #fff1f2; border-color: #fecdd3;">
+              <div class="info-card-head" style="background: #e11d48;">
+                <i class="fa-solid fa-hotel me-1"></i> Property &amp; Host Details
+              </div>
+              <div class="info-card-body">
+                <div class="fw-bold fs-6 text-dark mb-1"><%= propertyTitle %></div>
+                <div class="small text-secondary mb-1"><strong>Type:</strong> <%= propertyType %> &middot; <%= propertyLoc %></div>
+                <div class="small text-secondary mb-1"><strong>Host:</strong> <%= hostName %></div>
+                <div class="small text-secondary"><strong>Contact:</strong> <%= hostPhone %></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stay Summary Tiles -->
+        <div class="fw-bold small text-uppercase text-dark mb-2" style="letter-spacing: 0.05em;">Stay Summary</div>
+        <div class="row g-2 mb-3">
+          <div class="col-3">
+            <div class="stay-tile" style="background:#eff6ff;border-color:#bfdbfe;">
+              <div class="stay-tile-label">Check-In Date</div>
+              <div class="stay-tile-val" style="color:#1d4ed8;"><%= fmt(booking.checkInDate) %></div>
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="stay-tile" style="background:#eff6ff;border-color:#bfdbfe;">
+              <div class="stay-tile-label">Check-Out Date</div>
+              <div class="stay-tile-val" style="color:#1d4ed8;"><%= fmt(booking.checkOutDate) %></div>
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="stay-tile" style="background:#f0fdf4;border-color:#bbf7d0;">
+              <div class="stay-tile-label">Arrival Time</div>
+              <div class="stay-tile-val" style="color:#15803d;"><%= booking.bookingTime || '14:00' %></div>
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="stay-tile" style="background:#fff1f2;border-color:#fecdd3;">
+              <div class="stay-tile-label">Room / Table</div>
+              <div class="stay-tile-val" style="color:#be123c;"><%= booking.roomNumber || 'Auto' %></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center bg-light border rounded-3 px-3 py-2 mb-4 small fw-semibold text-secondary">
+          <span><i class="fa-solid fa-moon text-primary me-1"></i> Duration: <strong class="text-dark"><%= booking.numberOfNights %> Night(s)</strong></span>
+          <span><i class="fa-solid fa-users text-danger me-1"></i> Guests: <strong class="text-dark"><%= booking.numberOfGuests %></strong></span>
+          <span><i class="fa-solid fa-door-open text-success me-1"></i> Rooms: <strong class="text-dark"><%= booking.numberOfRooms %></strong></span>
+          <span><i class="fa-solid fa-tag text-warning me-1"></i> Category: <strong class="text-dark"><%= propertyType %></strong></span>
+        </div>
+
+        <!-- Itemized Tariff Table -->
+        <div class="fw-bold small text-uppercase text-dark mb-2" style="letter-spacing: 0.05em;">Itemized Payment Breakdown</div>
+        <table class="tariff-table mb-4">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th class="text-center">Qty / Nights</th>
+              <th class="text-end">Rate</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="fw-bold text-dark"><%= propertyTitle %> (<%= propertyType %>)</div>
+                <div class="small text-muted">Room / Table: <%= booking.roomNumber || 'Auto-Assigned' %> &middot; <%= booking.numberOfRooms %> unit(s)</div>
+              </td>
+              <td class="text-center"><%= booking.numberOfNights %> &times; <%= booking.numberOfRooms %></td>
+              <td class="text-end">&#8377; <%= Number(booking.pricePerNight || 0).toLocaleString("en-IN") %></td>
+              <td class="text-end fw-bold">&#8377; <%= Number(booking.subtotal || 0).toLocaleString("en-IN") %></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="fw-bold text-dark">Goods &amp; Services Tax (GST @ 18%)</div>
+              </td>
+              <td class="text-center">18%</td>
+              <td class="text-end">&#8377; <%= Number(booking.subtotal || 0).toLocaleString("en-IN") %></td>
+              <td class="text-end fw-bold">&#8377; <%= Number(booking.tax || 0).toLocaleString("en-IN") %></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Totals & Special Request -->
+        <div class="row g-3 align-items-end mb-4">
+          <div class="col-6">
+            <% if (booking.specialRequest) { %>
+              <div class="p-3 rounded-3" style="background:#fffbeb;border:1px solid #fde68a;">
+                <div class="fw-bold small text-uppercase mb-1" style="color:#92400e;font-size:.7rem;">Special Request</div>
+                <div class="small" style="color:#78350f;"><%= booking.specialRequest %></div>
+              </div>
+            <% } %>
+          </div>
+          <div class="col-6">
+            <div class="d-flex justify-content-between small text-secondary mb-2 px-2">
+              <span>Subtotal</span>
+              <strong class="text-dark">&#8377; <%= Number(booking.subtotal || 0).toLocaleString("en-IN") %></strong>
+            </div>
+            <div class="d-flex justify-content-between small text-secondary mb-2 px-2">
+              <span>Taxes &amp; Fees (18% GST)</span>
+              <strong class="text-dark">&#8377; <%= Number(booking.tax || 0).toLocaleString("en-IN") %></strong>
+            </div>
+            <div class="grand-total-bar">
+              <span>GRAND TOTAL</span>
+              <span class="fs-4">&#8377; <%= Number(booking.totalAmount || 0).toLocaleString("en-IN") %></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Terms & Verified Stamp -->
+        <div class="p-3 rounded-3 border bg-light row g-3 align-items-center mt-4">
+          <div class="col-8">
+            <div class="fw-bold small text-uppercase mb-2" style="font-size:.72rem;">Important Booking Notes &amp; Terms</div>
+            <ul class="small text-secondary mb-0 ps-3" style="line-height: 1.65;">
+              <li>Carry a valid government photo ID with this receipt during check-in.</li>
+              <li>Arrival time is shown above; early check-in is subject to availability.</li>
+              <li>Applicable 18% GST is itemized in the payment summary above.</li>
+              <li>Computer-generated official SmartTourism receipt — no signature required.</li>
+            </ul>
+          </div>
+          <div class="col-4">
+            <div class="verified-stamp">
+              <i class="fa-solid fa-circle-check fs-4 mb-1 d-block"></i>
+              <div class="fw-bold" style="font-size:.9rem;letter-spacing:.08em;">VERIFIED</div>
+              <div style="font-size:.7rem;">SmartTourism System</div>
+              <div style="font-size:.66rem;"><%= booking.bookingId %></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="receipt-footer">
+        <div>
+          <strong class="d-block">Thank you for choosing SmartTourism!</strong>
+          <span style="color:#cbd5e1;font-size:.74rem;">Official A4 Color Booking Receipt &amp; Tax Invoice</span>
+        </div>
+        <div style="color:#fb7185;font-weight:700;">Page 1 of 1</div>
+      </div>
+    </div>
+  </body>
+</html>

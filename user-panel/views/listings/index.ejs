@@ -1,0 +1,146 @@
+<% layout('layouts/boilerplate') %> 
+
+<div class="container-fluid px-lg-5 px-3">
+  <!-- CATEGORY FILTER BAR & TAX TOGGLE -->
+  <div class="d-flex align-items-center justify-content-between my-3 gap-3">
+    <div class="category-filter-bar flex-grow-1" id="categoryFilterBar">
+      <!-- Trending ALWAYS resets all filters so ALL properties & villas show -->
+      <a href="/listings" class="category-item <%= (!activeCategory || activeCategory === 'Trending') && (!activeType || activeType === 'All') ? 'active' : '' %>">
+        <div class="category-icon"><i class="fa-solid fa-fire"></i></div>
+        <span class="category-name">Trending</span>
+      </a>
+      <% const barItems = [
+        { key: "Bed & Breakfast", icon: "fa-bed" },
+        { key: "Iconic City", icon: "fa-city" },
+        { key: "Mountains", icon: "fa-mountain" },
+        { key: "Castle", icon: "fa-chess-rook" },
+        { key: "Amazing Pool", icon: "fa-water-ladder" },
+        { key: "Campground", icon: "fa-campground" },
+        { key: "Farm Stay", icon: "fa-wheat-awn" },
+        { key: "Arctic", icon: "fa-snowflake" },
+        { key: "Doms", icon: "fa-igloo" },
+        { key: "Boats", icon: "fa-sailboat" },
+        { key: "Beachfront", icon: "fa-umbrella-beach" },
+        { key: "Heritage", icon: "fa-landmark" },
+        { key: "Luxury", icon: "fa-gem" }
+      ]; %>
+      <% barItems.forEach(item => { %>
+        <% const qType = (activeType && activeType !== 'All') ? '&type=' + encodeURIComponent(activeType) : ''; %>
+        <a href="/listings?category=<%= encodeURIComponent(item.key) %><%= qType %>" class="category-item <%= activeCategory === item.key ? 'active' : '' %>">
+          <div class="category-icon"><i class="fa-solid <%= item.icon %>"></i></div>
+          <span class="category-name"><%= item.key %></span>
+        </a>
+      <% }) %>
+    </div>
+
+    <!-- Display Taxes Toggle Switch Pill -->
+    <div class="tax-switch-card">
+      <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+        <input class="form-check-input mt-0" type="checkbox" role="switch" id="taxSwitch">
+        <label class="form-check-label mb-0 cursor-pointer" for="taxSwitch">Display total with taxes</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROPERTY TYPE PILLS -->
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <% const qCat = (activeCategory && activeCategory !== 'Trending') ? '&category=' + encodeURIComponent(activeCategory) : ''; %>
+      <a href="/listings<%= qCat ? '?' + qCat.slice(1) : '' %>" class="btn btn-sm rounded-pill px-3 <%= (!activeType || activeType === 'All') ? 'btn-dark' : 'btn-outline-secondary' %>">
+        All Types
+      </a>
+      <% (propertyTypes || []).forEach(t => { %>
+        <a href="/listings?type=<%= encodeURIComponent(t) %><%= qCat %>" class="btn btn-sm rounded-pill px-3 <%= activeType === t ? 'btn-danger' : 'btn-outline-secondary' %>">
+          <%= t %>
+        </a>
+      <% }) %>
+    </div>
+    <% if (currentSearch || (activeCategory && activeCategory !== 'Trending') || (activeType && activeType !== 'All')) { %>
+      <a href="/listings" class="btn btn-sm btn-link text-danger fw-bold text-decoration-none">
+        <i class="fa-solid fa-xmark me-1"></i> Clear Filters
+      </a>
+    <% } %>
+  </div>
+
+  <!-- LISTINGS GRID -->
+  <% if (!allListings || allListings.length === 0) { %>
+    <div class="text-center py-5 my-4 bg-light rounded-4 border">
+      <i class="fa-solid fa-compass display-5 text-muted mb-3 d-block opacity-50"></i>
+      <h5 class="fw-bold text-dark">No properties match your preference yet</h5>
+      <p class="text-muted small mb-3">Try selecting a different stay type or viewing all properties.</p>
+      <a href="/listings" class="btn btn-danger rounded-pill px-4">Show All Properties</a>
+    </div>
+  <% } else { %>
+    <div class="row row-cols-xl-4 row-cols-lg-3 row-cols-md-2 row-cols-1 g-4 mb-5">
+      <% for (let listing of allListings) { %>
+        <%
+          const coverUrl = (listing.images && listing.images.length > 0 && listing.images[0].url)
+            ? listing.images[0].url
+            : ((listing.image && listing.image.url) ? listing.image.url : listing.image);
+          const photoCount = (listing.images && listing.images.length > 0) ? listing.images.length : 1;
+        %>
+        <div class="col">
+          <a href="/listings/<%= listing._id %>" class="text-decoration-none text-dark">
+            <div class="card h-100 listing-card-modern">
+              <div class="listing-img-wrapper position-relative">
+                <img 
+                  src="<%= coverUrl %>" 
+                  class="card-img-top" 
+                  style="height: 18.5rem; object-fit: cover;"
+                  alt="<%= listing.title %>"
+                />
+                <span class="badge bg-dark bg-opacity-75 text-white position-absolute top-0 start-0 m-3 rounded-pill px-3 py-1" style="font-size:.72rem;">
+                  <%= listing.category || 'Hotel' %>
+                </span>
+                <% if (photoCount > 1) { %>
+                  <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 end-0 m-2 rounded-pill px-2 py-1" style="font-size:.68rem;">
+                    <i class="fa-regular fa-images me-1"></i><%= photoCount %>
+                  </span>
+                <% } %>
+                <button class="heart-fav-btn" title="Add to Wishlist" type="button">
+                  <i class="fa-regular fa-heart"></i>
+                </button>
+              </div>
+
+              <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                  <h6 class="fw-bold mb-0 text-truncate text-dark" style="max-width: 80%;"><%= listing.title %></h6>
+                  <span class="small fw-semibold text-dark"><i class="fa-solid fa-star text-warning me-1"></i>4.9</span>
+                </div>
+                <p class="text-muted small mb-2 text-truncate"><%= listing.location %>, <%= listing.country %></p>
+
+                <% if (listing.preferenceTags && listing.preferenceTags.length > 0) { %>
+                  <div class="d-flex flex-wrap gap-1 mb-2">
+                    <% listing.preferenceTags.slice(0, 2).forEach(tag => { %>
+                      <span class="badge bg-light text-secondary border rounded-pill" style="font-size:.66rem;"><%= tag %></span>
+                    <% }) %>
+                  </div>
+                <% } %>
+                
+                <div class="d-flex align-items-baseline gap-1">
+                  <span class="fw-bold fs-6 text-dark">&#8377; <%= Number(listing.price || 0).toLocaleString("en-IN") %></span>
+                  <span class="text-secondary small">/ night</span>
+                  <span class="tax-info text-danger small fw-semibold ms-1" style="display: none;">+ 18% GST</span>
+                </div>
+              </div>
+            </div>
+          </a>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>  
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const taxSwitch = document.getElementById("taxSwitch");
+    if (taxSwitch) {
+      taxSwitch.addEventListener("change", function() {
+        const taxElements = document.querySelectorAll(".tax-info");
+        taxElements.forEach(el => {
+          el.style.display = this.checked ? "inline" : "none";
+        });
+      });
+    }
+  });
+</script>

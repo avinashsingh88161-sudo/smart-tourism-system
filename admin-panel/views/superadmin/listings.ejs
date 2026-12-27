@@ -1,0 +1,68 @@
+<% layout('layouts/portal') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">All Platform Properties</h4>
+    <p class="text-muted small mb-0">Read-only overview of hotels, villas, and restaurants added by verified Admins.</p>
+  </div>
+  <a href="/superadmin/listings/export" class="btn-excel">
+    <i class="fa-solid fa-file-excel"></i> Export Properties Excel
+  </a>
+</div>
+
+<div class="panel-card">
+  <div class="table-responsive">
+    <table class="table panel-table align-middle">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Type</th>
+          <th>Preference Tags</th>
+          <th>Admin Owner</th>
+          <th>WhatsApp</th>
+          <th>Price / Night</th>
+          <th>Bookings</th>
+          <th>View</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!listings || listings.length === 0) { %>
+          <tr><td colspan="8" class="text-center py-5 text-muted">No properties listed yet.</td></tr>
+        <% } else { %>
+          <% listings.forEach(l => { %>
+            <tr>
+              <td>
+                <div class="fw-bold text-dark"><%= l.title %></div>
+                <div class="small text-muted"><%= l.location %>, <%= l.country %></div>
+              </td>
+              <td><span class="badge bg-danger-subtle text-danger border border-danger-subtle"><%= l.category || 'Hotel' %></span></td>
+              <td class="wrap-cell">
+                <% if (l.preferenceTags && l.preferenceTags.length > 0) { %>
+                  <div class="d-flex flex-wrap gap-1">
+                    <% l.preferenceTags.slice(0, 3).forEach(t => { %>
+                      <span class="badge bg-light text-dark border rounded-pill" style="font-size:.7rem;"><%= t %></span>
+                    <% }) %>
+                  </div>
+                <% } else { %>
+                  <span class="text-muted small">—</span>
+                <% } %>
+              </td>
+              <td class="small">
+                <div class="fw-semibold"><%= l.owner ? l.owner.username : 'Unknown' %></div>
+                <div class="text-muted"><%= l.owner ? l.owner.email : '' %></div>
+              </td>
+              <td class="small"><i class="fa-brands fa-whatsapp text-success me-1"></i><%= l.contactPhone || (l.owner && l.owner.phone) || '—' %></td>
+              <td class="fw-bold text-danger">&#8377; <%= Number(l.price || 0).toLocaleString("en-IN") %></td>
+              <td><span class="badge bg-primary-subtle text-primary rounded-pill px-3"><%= l.bookingCount %></span></td>
+              <td>
+                <a href="<%= userPanelUrl %>/listings/<%= l._id %>" target="_blank" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+              </td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

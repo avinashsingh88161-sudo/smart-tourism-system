@@ -1,0 +1,89 @@
+<% layout('layouts/portal') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">Properties & Hotels</h4>
+    <p class="text-muted small mb-0">Add hotels, restaurants, resorts, villas, and room numbers for user bookings.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="/admin/listings/export" class="btn-excel">
+      <i class="fa-solid fa-file-excel"></i> Export Excel
+    </a>
+    <a href="/admin/listings/new" class="btn btn-danger rounded-pill px-3 fw-semibold">
+      <i class="fa-solid fa-plus me-1"></i> Add New Property
+    </a>
+  </div>
+</div>
+
+<div class="panel-card">
+  <div class="table-responsive">
+    <table class="table panel-table align-middle">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Category</th>
+          <th>Location</th>
+          <th>Price / Night</th>
+          <th>Rooms / Tables</th>
+          <th>Admin WhatsApp</th>
+          <th>Bookings</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!listings || listings.length === 0) { %>
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">
+              <i class="fa-solid fa-hotel display-6 d-block mb-2 opacity-50"></i>
+              You haven't added any properties yet. <a href="/admin/listings/new" class="fw-bold text-danger">Add your first property</a>.
+            </td>
+          </tr>
+        <% } else { %>
+          <% listings.forEach(l => { %>
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <img src="<%= (l.image && l.image.url) ? l.image.url : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=200' %>" alt="<%= l.title %>" class="rounded-3" style="width:60px;height:46px;object-fit:cover;" />
+                  <div>
+                    <div class="fw-bold text-dark"><%= l.title %></div>
+                    <div class="small text-muted">Owner: <%= l.owner ? l.owner.username : 'Admin' %></div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge bg-light text-dark border px-2 py-1"><%= l.category || 'Hotel' %></span></td>
+              <td class="small"><%= l.location %>, <%= l.country %></td>
+              <td class="fw-bold text-danger">&#8377; <%= Number(l.price || 0).toLocaleString("en-IN") %></td>
+              <td class="small">
+                <% if (l.roomNumbers && l.roomNumbers.length > 0) { %>
+                  <%= l.roomNumbers.slice(0, 4).join(", ") %><%= l.roomNumbers.length > 4 ? '...' : '' %>
+                <% } else { %>
+                  <span class="text-muted"><%= l.totalRooms || 1 %> room(s)</span>
+                <% } %>
+              </td>
+              <td class="small">
+                <i class="fa-brands fa-whatsapp text-success me-1"></i>
+                <%= l.contactPhone || (l.owner && l.owner.phone) || 'Not set' %>
+              </td>
+              <td><span class="badge bg-primary-subtle text-primary rounded-pill px-3"><%= l.bookingCount %></span></td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="<%= userPanelUrl %>/listings/<%= l._id %>" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill" title="View on User Website">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                  <a href="/admin/listings/<%= l._id %>/edit" class="btn btn-sm btn-outline-dark rounded-pill" title="Edit">
+                    <i class="fa-solid fa-pen"></i>
+                  </a>
+                  <form action="/admin/listings/<%= l._id %>?_method=DELETE" method="POST" onsubmit="return confirm('Delete this property permanently?')">
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill" title="Delete">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

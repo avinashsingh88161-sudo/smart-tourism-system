@@ -9,11 +9,16 @@
   "license": "ISC",
   "author": "",
   "type": "commonjs",
-  "main": "index.js",
+  "main": "user-panel/server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node app.js",
-    "dev": "nodemon app.js"
+    "start": "node user-panel/server.js",
+    "start:user": "node user-panel/server.js",
+    "start:admin": "node admin-panel/server.js",
+    "start:all": "node startAll.js",
+    "seed:superadmin": "node init/superAdminSeed.js",
+    "dev": "nodemon user-panel/server.js",
+    "dev:admin": "nodemon admin-panel/server.js"
   },
   "dependencies": {
     "cloudinary": "^1.41.3",
@@ -21,6 +26,7 @@
     "dotenv": "^17.4.2",
     "ejs": "^5.0.1",
     "ejs-mate": "^4.0.0",
+    "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "joi": "^18.1.1",
@@ -30,7 +36,8 @@
     "multer-storage-cloudinary": "^4.0.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
-    "passport-local-mongoose": "^9.0.1"
+    "passport-local-mongoose": "^9.0.1",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

@@ -1,0 +1,117 @@
+<% layout('layouts/boilerplate') %>
+
+<div class="container my-5" style="max-width: 720px;">
+  <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h4 class="fw-bold mb-0">Edit Profile</h4>
+      <a href="/profile" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Back</a>
+    </div>
+
+    <form action="/profile?_method=PUT" method="POST" enctype="multipart/form-data" id="editProfileForm">
+      <!-- Avatar Upload & Live Preview -->
+      <div class="d-flex align-items-center gap-4 mb-4 p-3 bg-light rounded-4 border">
+        <div>
+          <% if (user.avatar && user.avatar.url) { %>
+            <img src="<%= user.avatar.url %>" id="avatarPreview" alt="Profile Picture" class="rounded-circle shadow-sm" style="width: 84px; height: 84px; object-fit: cover;" />
+          <% } else { %>
+            <div id="avatarFallback" class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center fw-bold shadow-sm" style="width: 84px; height: 84px; font-size: 2rem;">
+              <%= user.username.charAt(0).toUpperCase() %>
+            </div>
+            <img src="" id="avatarPreview" alt="Profile Picture" class="rounded-circle shadow-sm d-none" style="width: 84px; height: 84px; object-fit: cover;" />
+          <% } %>
+        </div>
+        <div class="flex-grow-1">
+          <label for="avatarInput" class="btn btn-sm btn-dark rounded-pill px-3 mb-2">
+            <i class="fa-solid fa-camera me-1"></i> Upload Photo
+          </label>
+          <input type="file" id="avatarInput" name="avatar" class="d-none" accept="image/png,image/jpeg,image/jpg,image/webp" />
+          <% if (user.avatar && user.avatar.url) { %>
+            <div class="form-check mt-1">
+              <input class="form-check-input" type="checkbox" id="removeAvatar" name="removeAvatar" value="1">
+              <label class="form-check-label small text-danger" for="removeAvatar">Remove current photo</label>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label for="username" class="form-label fw-bold small">Username</label>
+          <input type="text" id="username" name="username" class="form-control" value="<%= user.username %>" minlength="3" required />
+        </div>
+        <div class="col-md-6">
+          <label for="phone" class="form-label fw-bold small">Phone (10 digits)</label>
+          <input type="tel" id="phone" name="phone" class="form-control" value="<%= user.phone || '' %>" maxlength="10" pattern="^\d{10}$" inputmode="numeric" required />
+          <div id="phoneHint" class="small fw-semibold mt-1"></div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="email" class="form-label fw-bold small">Gmail Address</label>
+        <input type="email" id="email" name="email" class="form-control" value="<%= user.email %>" pattern="^[a-zA-Z0-9._%+\-]+@gmail\.com$" required />
+        <div id="emailHint" class="small fw-semibold mt-1"></div>
+      </div>
+
+      <div class="mb-4">
+        <label for="bio" class="form-label fw-bold small">Short Bio</label>
+        <textarea id="bio" name="bio" class="form-control" rows="2" placeholder="Optional"><%= user.bio || '' %></textarea>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="/profile" class="btn btn-light border rounded-pill px-4">Cancel</a>
+        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const avInput = document.getElementById("avatarInput");
+  const avPrev = document.getElementById("avatarPreview");
+  const avFallback = document.getElementById("avatarFallback");
+  if (avInput) {
+    avInput.addEventListener("change", () => {
+      const f = avInput.files && avInput.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        avPrev.src = e.target.result;
+        avPrev.classList.remove("d-none");
+        if (avFallback) avFallback.classList.add("d-none");
+      };
+      r.readAsDataURL(f);
+    });
+  }
+
+  const emailEl = document.getElementById("email");
+  const phoneEl = document.getElementById("phone");
+  const emailHint = document.getElementById("emailHint");
+  const phoneHint = document.getElementById("phoneHint");
+  const gRe = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+  const pRe = /^\d{10}$/;
+
+  emailEl.addEventListener("input", () => {
+    const ok = gRe.test(emailEl.value.trim());
+    emailHint.textContent = ok ? "Valid Gmail ✓" : "Must end with @gmail.com";
+    emailHint.className = "small fw-semibold mt-1 " + (ok ? "text-success" : "text-danger");
+  });
+  phoneEl.addEventListener("input", () => {
+    phoneEl.value = phoneEl.value.replace(/\D/g, "").slice(0, 10);
+    const ok = pRe.test(phoneEl.value);
+    phoneHint.textContent = ok ? "Valid 10-digit number ✓" : `${phoneEl.value.length}/10 digits`;
+    phoneHint.className = "small fw-semibold mt-1 " + (ok ? "text-success" : "text-danger");
+  });
+  document.getElementById("editProfileForm").addEventListener("submit", (e) => {
+    if (!gRe.test(emailEl.value.trim()) || !pRe.test(phoneEl.value)) {
+      e.preventDefault();
+      if (!gRe.test(emailEl.value.trim())) {
+        emailHint.textContent = "Please enter a valid @gmail.com email";
+        emailHint.className = "small fw-semibold mt-1 text-danger";
+      }
+      if (!pRe.test(phoneEl.value)) {
+        phoneHint.textContent = "Phone number must be exactly 10 digits";
+        phoneHint.className = "small fw-semibold mt-1 text-danger";
+      }
+    }
+  });
+</script>

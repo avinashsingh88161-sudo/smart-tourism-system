@@ -1,0 +1,204 @@
+<% layout('layouts/portal') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1"><i class="fa-solid fa-crown text-warning me-2"></i>Super Admin Control Center</h4>
+    <p class="text-muted small mb-0">Verify Admin requests, monitor all users & bookings, and download Excel reports. (Only verified Admins add properties.)</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="/superadmin/admins" class="btn-brand">
+      <i class="fa-solid fa-user-check me-1"></i> Review Requests
+      <% if (stats.pendingAdmins > 0) { %>
+        <span class="badge bg-danger ms-1"><%= stats.pendingAdmins %></span>
+      <% } %>
+    </a>
+    <a href="/superadmin/bookings/export" class="btn-excel">
+      <i class="fa-solid fa-file-excel"></i> Export Bookings
+    </a>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-2 col-md-4">
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-amber"><i class="fa-solid fa-user-clock"></i></div>
+      <div>
+        <div class="kpi-value"><%= stats.pendingAdmins %></div>
+        <div class="kpi-label">Pending Admins</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2 col-md-4">
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-purple"><i class="fa-solid fa-user-shield"></i></div>
+      <div>
+        <div class="kpi-value"><%= stats.approvedAdmins %></div>
+        <div class="kpi-label">Verified Admins</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-2 col-md-4">
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-rose"><i class="fa-solid fa-users"></i></div>
+      <div>
+        <div class="kpi-value"><%= stats.totalUsers %></div>
+        <div class="kpi-label">Registered Users</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3 col-md-6">
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-blue"><i class="fa-solid fa-city"></i></div>
+      <div>
+        <div class="kpi-value"><%= stats.totalListings %></div>
+        <div class="kpi-label">Total Properties Listed</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3 col-md-6">
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-green"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+      <div>
+        <div class="kpi-value">&#8377; <%= stats.totalRevenue.toLocaleString("en-IN") %></div>
+        <div class="kpi-label">Platform Revenue</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 1: Pending Admin Queue & Registered Users -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="panel-card h-100">
+      <div class="panel-card-header">
+        <h6 class="fw-bold mb-0"><i class="fa-solid fa-user-clock text-warning me-2"></i>Pending Admin Verification</h6>
+        <a href="/superadmin/admins?status=pending" class="small fw-bold text-danger text-decoration-none">Manage All &rarr;</a>
+      </div>
+      <div class="p-3">
+        <% if (!recentPendingRequests || recentPendingRequests.length === 0) { %>
+          <div class="text-center text-muted py-4">
+            <i class="fa-solid fa-circle-check text-success fs-3 mb-2 d-block"></i>
+            All caught up! No pending Admin requests.
+          </div>
+        <% } else { %>
+          <div class="d-flex flex-column gap-3">
+            <% recentPendingRequests.forEach(a => { %>
+              <div class="border rounded-4 p-3 bg-light d-flex justify-content-between align-items-center gap-3 flex-wrap">
+                <div>
+                  <div class="fw-bold text-dark"><%= a.username %></div>
+                  <div class="small text-muted"><i class="fa-solid fa-building me-1"></i><%= a.businessName || 'Partner Property' %></div>
+                  <div class="small text-muted"><i class="fa-regular fa-envelope me-1"></i><%= a.email %></div>
+                  <div class="small text-muted"><i class="fa-brands fa-whatsapp text-success me-1"></i><%= a.phone %></div>
+                </div>
+                <div class="d-flex gap-2">
+                  <form action="/superadmin/admins/<%= a._id %>/approve" method="POST">
+                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                      <i class="fa-solid fa-check me-1"></i>Allow
+                    </button>
+                  </form>
+                  <form action="/superadmin/admins/<%= a._id %>/reject" method="POST" onsubmit="return confirm('Reject this admin request?')">
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">
+                      <i class="fa-solid fa-xmark me-1"></i>Reject
+                    </button>
+                  </form>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="panel-card h-100">
+      <div class="panel-card-header">
+        <h6 class="fw-bold mb-0"><i class="fa-solid fa-users text-danger me-2"></i>Registered Users</h6>
+        <a href="/superadmin/users" class="small fw-bold text-danger text-decoration-none">View All &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table panel-table align-middle">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Bookings</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!recentUsers || recentUsers.length === 0) { %>
+              <tr><td colspan="4" class="text-center text-muted py-4">No registered users yet.</td></tr>
+            <% } else { %>
+              <% recentUsers.forEach(u => { %>
+                <tr>
+                  <td class="fw-bold text-dark"><%= u.username %></td>
+                  <td class="small text-muted"><%= u.email || '—' %></td>
+                  <td class="small"><%= u.phone || '—' %></td>
+                  <td><span class="badge bg-primary-subtle text-primary rounded-pill px-3"><%= u.bookingCount %></span></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 2: Full-width Latest Bookings Table (No Ugly Wrapping!) -->
+<div class="panel-card">
+  <div class="panel-card-header">
+    <h6 class="fw-bold mb-0"><i class="fa-solid fa-receipt text-primary me-2"></i>Latest Platform Bookings</h6>
+    <a href="/superadmin/bookings" class="small fw-bold text-danger text-decoration-none">View All Bookings &rarr;</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table panel-table align-middle">
+      <thead>
+        <tr>
+          <th>Booking ID</th>
+          <th>Guest Name</th>
+          <th>Guest Phone</th>
+          <th>Property & Host</th>
+          <th>Room / Date</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Receipt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!recentBookings || recentBookings.length === 0) { %>
+          <tr><td colspan="7" class="text-center text-muted py-4">No bookings yet.</td></tr>
+        <% } else { %>
+          <% recentBookings.forEach(b => { %>
+            <tr>
+              <td class="fw-bold small"><%= b.bookingId %></td>
+              <td class="fw-semibold text-dark"><%= b.guestName %></td>
+              <td class="small text-muted"><%= b.phone %></td>
+              <td class="small">
+                <div class="fw-semibold text-dark"><%= b.listing ? b.listing.title : 'Property' %></div>
+                <div class="text-muted">Admin: <%= b.listing && b.listing.owner ? b.listing.owner.username : 'N/A' %></div>
+              </td>
+              <td class="small">
+                <div>Room: <strong><%= b.roomNumber || 'Auto' %></strong></div>
+                <div class="text-muted"><%= new Date(b.checkInDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) %> &middot; <%= b.bookingTime || '14:00' %></div>
+              </td>
+              <td class="fw-bold text-danger">&#8377; <%= b.totalAmount.toLocaleString("en-IN") %></td>
+              <td>
+                <span class="badge rounded-pill <%= b.bookingStatus === 'Confirmed' ? 'bg-success-subtle text-success' : b.bookingStatus === 'Cancelled' ? 'bg-danger-subtle text-danger' : 'bg-secondary-subtle text-secondary' %>">
+                  <%= b.bookingStatus %>
+                </span>
+              </td>
+              <td>
+                <a href="/superadmin/bookings/<%= b._id %>/receipt/pdf" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Download A4 PDF">
+                  <i class="fa-solid fa-file-pdf"></i>
+                </a>
+              </td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

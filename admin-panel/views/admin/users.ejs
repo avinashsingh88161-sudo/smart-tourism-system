@@ -1,0 +1,39 @@
+<% layout('layouts/portal') %>
+
+<div class="mb-4">
+  <h4 class="fw-bold mb-1">Property Guests</h4>
+  <p class="text-muted small mb-0">Guests who have booked your properties on Smart Tourism.</p>
+</div>
+
+<div class="panel-card">
+  <div class="table-responsive">
+    <table class="table panel-table align-middle">
+      <thead>
+        <tr>
+          <th>Guest</th>
+          <th>Email</th>
+          <th>WhatsApp / Phone</th>
+          <th>Bookings Count</th>
+          <th>Active Spend</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!users || users.length === 0) { %>
+          <tr>
+            <td colspan="5" class="text-center py-5 text-muted">No guests have booked your properties yet.</td>
+          </tr>
+        <% } else { %>
+          <% users.forEach(u => { %>
+            <tr>
+              <td class="fw-bold text-dark"><%= u.username %></td>
+              <td class="small"><%= u.email %></td>
+              <td class="small"><i class="fa-brands fa-whatsapp text-success me-1"></i><%= u.phone || 'N/A' %></td>
+              <td><span class="badge bg-primary-subtle text-primary rounded-pill px-3"><%= u.bookingCount %></span></td>
+              <td class="fw-bold text-success">&#8377; <%= Number(u.totalSpent || 0).toLocaleString("en-IN") %></td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
