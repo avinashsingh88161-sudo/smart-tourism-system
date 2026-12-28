@@ -97,7 +97,9 @@ adminApp.use(async (req, res, next) => {
   res.locals.error = req.flash("error");
   res.locals.currentUser = req.user;
   res.locals.currentPath = req.originalUrl ? req.originalUrl.split("?")[0] : req.path;
-  res.locals.userPanelUrl = `http://localhost:${process.env.USER_PORT || process.env.PORT || 8080}`;
+  res.locals.userPanelUrl =
+    process.env.USER_PANEL_URL ||
+    `http://localhost:${process.env.USER_PORT || 8080}`;
   res.locals.pendingAdminBadge = 0;
 
   if (req.user && req.user.role === "superadmin") {
@@ -141,8 +143,8 @@ adminApp.use((err, req, res, next) => {
   res.status(statusCode).render("error.ejs", { message });
 });
 
-// LISTEN ON SEPARATE PORT
-const port = Number(process.env.ADMIN_PORT) || 8081;
+// LISTEN (uses Render's PORT in production, ADMIN_PORT=8081 locally)
+const port = Number(process.env.PORT || process.env.ADMIN_PORT) || 8081;
 adminApp.listen(port, () => {
   console.log(`[Admin & Super Admin Panel] running on http://localhost:${port}`);
 });
